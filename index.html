@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Security Verification Conduit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg: #07090e;
+      --card-bg: rgba(17, 24, 39, 0.6);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --primary: #c084fc;
+      --secondary: #22d3ee;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --success: #34d399;
+      --danger: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      touch-action: manipulation;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Outfit', sans-serif;
+      overflow: hidden;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    /* Ambient glow elements */
+    .glow {
+      position: absolute;
+      width: 300px;
+      height: 300px;
+      border-radius: 50%;
+      filter: blur(120px);
+      z-index: 1;
+      pointer-events: none;
+    }
+    .glow-1 { top: 10%; left: 10%; background: rgba(192, 132, 252, 0.15); }
+    .glow-2 { bottom: 10%; right: 10%; background: rgba(34, 211, 238, 0.1); }
+
+    .container {
+      position: relative;
+      z-index: 10;
+      width: 90%;
+      max-width: 450px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 30px 24px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      text-align: center;
+      transition: transform 0.3s ease;
+    }
+
+    .header-icon {
+      width: 64px;
+      height: 64px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      border-radius: 16px;
+      margin: 0 auto 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 8px 20px rgba(192, 132, 252, 0.25);
+    }
+
+    .header-icon svg {
+      width: 32px;
+      height: 32px;
+      fill: white;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      letter-spacing: -0.5px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    /* Checklist & Toggles */
+    .verification-list {
+      text-align: left;
+      margin-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .verify-item {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 14px 16px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 0.3s;
+    }
+
+    .verify-item label {
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    /* Escaping Verification Button */
+    .btn {
+      padding: 14px 28px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #000;
+      background: #fff;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(255, 255, 255, 0.1);
+      transition: background 0.2s, box-shadow 0.2s;
+      white-space: nowrap;
+      z-index: 999;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .btn-runaway {
+      position: fixed;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #000;
+      box-shadow: 0 8px 25px rgba(192, 132, 252, 0.4);
+      display: none;
+    }
+
+    /* Stats bar */
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding-top: 16px;
+      margin-top: 16px;
+    }
+
+    .stat-box {
+      text-align: center;
+    }
+
+    .stat-box span {
+      display: block;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-val {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--secondary);
+    }
+
+    /* Modal / Popups */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(10px);
+      z-index: 500;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .modal-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal {
+      background: #111827;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      width: 90%;
+      max-width: 380px;
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+      position: relative;
+      transform: scale(0.9);
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .modal-overlay.show .modal {
+      transform: scale(1);
+    }
+
+    .modal h2 {
+      font-size: 20px;
+      margin-bottom: 12px;
+    }
+
+    .modal p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      line-height: 1.4;
+    }
+
+    /* Ad Popup escaping close button */
+    .ad-close-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 24px;
+      height: 24px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 50%;
+      border: none;
+      color: white;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Captcha text typing */
+    .text-input {
+      width: 100%;
+      padding: 12px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      color: white;
+      font-family: inherit;
+      font-size: 14px;
+      margin-bottom: 16px;
+      outline: none;
+      text-align: center;
+    }
+
+    /* Terminal panel */
+    .terminal {
+      background: #030712;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: left;
+      font-family: 'Fira Code', monospace;
+      font-size: 12px;
+      color: #34d399;
+      height: 150px;
+      overflow-y: auto;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    /* Progress bar */
+    .progress-bar-wrapper {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      border-radius: 10px;
+      transition: width 0.1s linear;
+    }
+
+    .progress-status {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="glow glow-1"></div>
+  <div class="glow glow-2"></div>
+
+  <!-- Runaway button positioned anywhere in the body -->
+  <button class="btn btn-runaway" id="runawayBtn">Click to Verify</button>
+
+  <div class="container" id="mainContainer">
+    <div class="card">
+      <div class="header-icon">
+        <svg viewBox="0 0 24 24">
+          <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+        </svg>
+      </div>
+
+      <h1>System Verification Portal</h1>
+      <p class="subtitle">Complete the human verification checklist to initialize the secure APK file transmission conduit.</p>
+
+      <div class="verification-list">
+        <div class="verify-item">
+          <label for="check1">
+            <input type="checkbox" id="check1">
+            I agree to buy Manjunath a coffee
+          </label>
+        </div>
+        <div class="verify-item">
+          <label for="check2">
+            <input type="checkbox" id="check2">
+            I will promise to buy an eggrice
+          </label>
+        </div>
+        <div class="verify-item">
+          <label for="check3">
+            <input type="checkbox" id="check3">
+            I promise not to complain about bugs
+          </label>
+        </div>
+      </div>
+
+      <!-- Action Button -->
+      <button class="btn" id="startBtn" style="width: 100%;">Initialize Download</button>
+
+      <!-- Terminal and Progress bar for later -->
+      <div class="terminal" id="terminal"></div>
+      <div id="progressArea" style="display: none; margin-top: 16px;">
+        <div class="progress-bar-wrapper">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div class="progress-status">
+          <span id="progressText">Checking protocols...</span>
+          <span id="progressPercent">0%</span>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats">
+        <div class="stat-box">
+          <span class="stat-label">Escape Jumps</span>
+          <span class="stat-val" id="escapesVal">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Annoyance Level</span>
+          <span class="stat-val" id="annoyanceVal">Low</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP MODALS -->
+  <!-- 1. The Captcha Modal -->
+  <div class="modal-overlay" id="captchaOverlay">
+    <div class="modal">
+      <h2>Prove You Exist</h2>
+      <p>Tap the flying verification button to verify humanity. Speed: Critical.</p>
+    </div>
+  </div>
+
+  <!-- 2. The Text Type Captcha Modal -->
+  <div class="modal-overlay" id="textCaptchaOverlay">
+    <div class="modal">
+      <h2>Final Verification</h2>
+      <p>Type the exact phrase below to unlock your file package:</p>
+      <div style="font-weight: 800; font-size: 16px; color: var(--primary); margin-bottom: 12px; user-select: none;" id="captchaPhrase">
+        I promise to buy Manjunath a coffee
+      </div>
+      <input type="text" class="text-input" id="captchaInput" placeholder="Type here...">
+      <button class="btn" id="submitTextCaptcha" style="width: 100%;">Verify and Download</button>
+    </div>
+  </div>
+
+  <!-- 3. Annoying Ad Modal -->
+  <div class="modal-overlay" id="adOverlay">
+    <div class="modal">
+      <button class="ad-close-btn" id="adCloseBtn">X</button>
+      <h2 style="color: var(--danger);">⚠️ CRITICAL SYSTEM ERROR ⚠️</h2>
+      <p>A dangerous level of awesomeness was detected on this device. Close this alert to continue download.</p>
+      <button class="btn" id="adFakeOkBtn" style="width: 100%; background: var(--danger); color: white;">Fix Now</button>
+    </div>
+  </div>
+
+  <script>
+    // Audio Synthesizer for annoying sounds
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function playSound(type) {
+      try {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'buzz') {
+          // Annoying low buzz
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.3);
+          gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.3);
+        } else if (type === 'pop') {
+          // Quick high pitch pop
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+          gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.1);
+        } else if (type === 'triumph') {
+          // Fanfare
+          osc.type = 'triangle';
+          const now = audioCtx.currentTime;
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          osc.frequency.setValueAtTime(659.25, now + 0.15); // E5
+          osc.frequency.setValueAtTime(783.99, now + 0.3); // G5
+          osc.frequency.setValueAtTime(1046.50, now + 0.45); // C6
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.linearRampToValueAtTime(0.01, now + 0.8);
+          osc.start();
+          osc.stop(now + 0.8);
+        }
+      } catch (e) {}
+    }
+
+    // Vibration feedback
+    function triggerVibrate(ms = 80) {
+      if (navigator.vibrate) {
+        navigator.vibrate(ms);
+      }
+    }
+
+    const startBtn = document.getElementById('startBtn');
+    const runawayBtn = document.getElementById('runawayBtn');
+    const mainContainer = document.getElementById('mainContainer');
+    
+    // Checkboxes
+    const check1 = document.getElementById('check1');
+    const check2 = document.getElementById('check2');
+    const check3 = document.getElementById('check3');
+
+    // Overlays
+    const captchaOverlay = document.getElementById('captchaOverlay');
+    const textCaptchaOverlay = document.getElementById('textCaptchaOverlay');
+    const adOverlay = document.getElementById('adOverlay');
+
+    // Controls inside overlays
+    const adCloseBtn = document.getElementById('adCloseBtn');
+    const adFakeOkBtn = document.getElementById('adFakeOkBtn');
+    const captchaInput = document.getElementById('captchaInput');
+    const submitTextCaptcha = document.getElementById('submitTextCaptcha');
+
+    // Stats
+    const escapesVal = document.getElementById('escapesVal');
+    const annoyanceVal = document.getElementById('annoyanceVal');
+
+    // Terminal / Progress
+    const terminal = document.getElementById('terminal');
+    const progressArea = document.getElementById('progressArea');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+    const progressPercent = document.getElementById('progressPercent');
+
+    let escapes = 0;
+    const escapesToUnlock = 1;
+    const annoyanceLevels = ["Low", "Mild", "Medium", "Spicy", "High", "Critical", "OVERHEATING", "MAXIMUM POTATO"];
+
+    // 1. Initial trigger button
+    startBtn.addEventListener('click', () => {
+      playSound('pop');
+      if (!check1.checked || !check2.checked || !check3.checked) {
+        alert("Verification Error: All boxes must be checked to authorize connection.");
+        return;
+      }
+      
+      // Start human verification mode (runaway button + overlay)
+      startHumanVerification();
+    });
+
+    function startHumanVerification() {
+      mainContainer.style.filter = 'blur(4px)';
+      mainContainer.style.pointerEvents = 'none';
+      captchaOverlay.classList.add('show');
+      runawayBtn.style.display = 'block';
+      teleportBtn();
+    }
+
+    // Teleport runaway button anywhere on viewport
+    function teleportBtn() {
+      const btnWidth = runawayBtn.offsetWidth || 150;
+      const btnHeight = runawayBtn.offsetHeight || 50;
+
+      // Keep button safely inside viewport margins
+      const margin = 20;
+      const maxX = window.innerWidth - btnWidth - margin * 2;
+      const maxY = window.innerHeight - btnHeight - margin * 2;
+
+      const randomX = Math.max(margin, Math.random() * maxX);
+      const randomY = Math.max(margin, Math.random() * maxY);
+
+      runawayBtn.style.left = randomX + 'px';
+      runawayBtn.style.top = randomY + 'px';
+    }
+
+    function handleRunaway(e) {
+      if (e) e.preventDefault(); // critical for touch screens to stop tap registering click!
+      escapes++;
+      escapesVal.innerText = escapes;
+      
+      // Update annoyance meter
+      const levelIdx = Math.min(Math.floor(escapes / 1.5), annoyanceLevels.length - 1);
+      annoyanceVal.innerText = annoyanceLevels[levelIdx];
+
+      playSound('buzz');
+      triggerVibrate(60);
+      teleportBtn();
+
+      // Show annoying ad popup every 4 jumps
+      if (escapes > 0 && escapes % 4 === 0) {
+        showFakeAd();
+      }
+
+      if (escapes >= escapesToUnlock) {
+        unlockRunawayMode();
+      }
+    }
+
+    // Runaway event handlers
+    // For mouse/desktop hover
+    runawayBtn.addEventListener('mouseover', handleRunaway);
+    // For mobile touch
+    runawayBtn.addEventListener('touchstart', handleRunaway);
+    runawayBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      handleRunaway();
+    });
+
+    // 2. Annoying Ad Logic
+    function showFakeAd() {
+      runawayBtn.style.display = 'none';
+      adOverlay.classList.add('show');
+    }
+
+    function closeFakeAd(e) {
+      if (e) e.preventDefault();
+      playSound('buzz');
+      triggerVibrate(100);
+
+      // Make the close button escape too!
+      const maxX = 250;
+      const maxY = 250;
+      const randomX = (Math.random() - 0.5) * maxX;
+      const randomY = (Math.random() - 0.5) * maxY;
+
+      adCloseBtn.style.transform = `translate(${randomX}px, ${randomY}px)`;
+      
+      // Also randomize Ok button position
+      adFakeOkBtn.style.transform = `translate(${(Math.random() - 0.5) * 80}px, ${(Math.random() - 0.5) * 80}px)`;
+
+      // Alert with funny prompt on third click of close
+      if (Math.random() > 0.6) {
+        alert("To dismiss this advertisement, please verify that you are not a robot by not closing it.");
+      }
+    }
+
+    // Tapping close button moves it
+    adCloseBtn.addEventListener('touchstart', closeFakeAd);
+    adCloseBtn.addEventListener('mouseover', closeFakeAd);
+    adCloseBtn.addEventListener('click', closeFakeAd);
+
+    // Fake Fix Now button actually dismisses it (Reverse psychology!)
+    adFakeOkBtn.addEventListener('click', () => {
+      playSound('pop');
+      adOverlay.classList.remove('show');
+      // Reset button positions
+      adCloseBtn.style.transform = '';
+      adFakeOkBtn.style.transform = '';
+      runawayBtn.style.display = 'block';
+      teleportBtn();
+    });
+
+    // 3. Unlock Text Captcha
+    function unlockRunawayMode() {
+      runawayBtn.style.display = 'none';
+      captchaOverlay.classList.remove('show');
+      textCaptchaOverlay.classList.add('show');
+    }
+
+    submitTextCaptcha.addEventListener('click', () => {
+      const input = captchaInput.value.trim().toLowerCase();
+      const expected = "I promise to buy Manjunath a coffee".toLowerCase();
+
+      if (input !== expected) {
+        playSound('buzz');
+        triggerVibrate(150);
+        alert("Mismatched Verification: Please type the phrase exactly as shown.");
+        return;
+      }
+
+      playSound('triumph');
+      textCaptchaOverlay.classList.remove('show');
+      
+      // Restore main screen
+      mainContainer.style.filter = '';
+      mainContainer.style.pointerEvents = 'auto';
+
+      // Transform Initialize button to terminal mode
+      startBtn.style.display = 'none';
+      terminal.style.display = 'block';
+      progressArea.style.display = 'block';
+
+      startCompilationSimulation();
+    });
+
+    // Terminal compilation simulation with custom bugs and loops
+    const logs = [
+      "Initializing secure transmission protocol...",
+      "Resolving package: kisan-app-release.apk",
+      "[WARN] User speed limit exceeded. Throttling connection to 150B/s",
+      "Running safety protocol checks...",
+      "[ERROR] Human interaction error: user too smart",
+      "Injecting dynamic verification token...",
+      "Opening file stream to: `./android/app/build/outputs/apk/release/app-release.apk`"
+    ];
+
+    function writeTerminal(text, isError = false) {
+      const line = document.createElement('div');
+      line.style.marginBottom = '4px';
+      if (isError) line.style.color = 'var(--danger)';
+      line.innerText = `> ${text}`;
+      terminal.appendChild(line);
+      terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    function startCompilationSimulation() {
+      let logIndex = 0;
+      const logInterval = setInterval(() => {
+        if (logIndex < logs.length) {
+          writeTerminal(logs[logIndex], logs[logIndex].includes("[ERROR]"));
+          logIndex++;
+        } else {
+          clearInterval(logInterval);
+        }
+      }, 500);
+
+      // Progress bar loop (with annoyance jump)
+      let progress = 0;
+      let loopResetCount = 0;
+
+      const progressInterval = setInterval(() => {
+        if (progress >= 99) {
+          clearInterval(progressInterval);
+          
+          if (loopResetCount < 1) {
+            // First time it hits 99%, drop it down with a connection error!
+            setTimeout(() => {
+              playSound('buzz');
+              triggerVibrate(200);
+              writeTerminal("[ERROR] Packet loss detected (53.4%). Retrying download block...", true);
+              progress = 42;
+              loopResetCount++;
+              resumeProgress();
+            }, 1500);
+          } else {
+            // Second time at 99%, hold it for maximum annoyance, then complete!
+            progressText.innerText = "Re-binding binary structures...";
+            setTimeout(() => {
+              progress = 100;
+              progressBar.style.width = '100%';
+              progressPercent.innerText = '100%';
+              progressText.innerText = "Transmission verified! File incoming.";
+              writeTerminal("[SUCCESS] Download initialized successfully.");
+              triggerDownload();
+            }, 4000);
+          }
+          return;
+        }
+
+        progress += Math.floor(Math.random() * 3) + 1;
+        if (progress > 99) progress = 99;
+
+        progressBar.style.width = progress + '%';
+        progressPercent.innerText = progress + '%';
+        
+        if (progress < 40) progressText.innerText = "Connecting to pipeline...";
+        else if (progress < 75) progressText.innerText = "Downloading binary modules...";
+        else progressText.innerText = "Polishing package wrapper...";
+
+      }, 100);
+
+      function resumeProgress() {
+        const resumeInterval = setInterval(() => {
+          if (progress >= 99) {
+            clearInterval(resumeInterval);
+            progress = 99;
+            progressBar.style.width = '99%';
+            progressPercent.innerText = '99%';
+            progressText.innerText = "Re-routing compilation hashes...";
+            // Re-run the 99% logic block
+            setTimeout(() => {
+              progress = 100;
+              progressBar.style.width = '100%';
+              progressPercent.innerText = '100%';
+              progressText.innerText = "Download verified!";
+              writeTerminal("[SUCCESS] Connection restored. Downloading file.");
+              triggerDownload();
+            }, 3000);
+            return;
+          }
+          progress += Math.floor(Math.random() * 5) + 2;
+          progressBar.style.width = progress + '%';
+          progressPercent.innerText = progress + '%';
+        }, 120);
+      }
+    }
+
+    function triggerDownload() {
+      setTimeout(() => {
+        const downloadLink = document.createElement('a');
+        downloadLink.href = './app-release.apk';
+        downloadLink.download = 'kisan-app-release.apk';
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+      }, 500);
+    }
+  </script>
+</body>
+</html>

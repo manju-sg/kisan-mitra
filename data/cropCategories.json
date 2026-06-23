@@ -1,0 +1,34 @@
+{
+  "Vegetable": [
+    "tomato", "onion", "potato", "brinjal", "cabbage", "carrot",
+    "capsicum", "chilli", "green chilli", "cauliflower", "peas",
+    "bean", "beans", "lady finger", "okra", "cucumber", "pumpkin",
+    "bottle gourd", "ridge gourd", "snake gourd", "drumstick",
+    "radish", "beetroot", "turnip", "spinach", "palak",
+    "lettuce", "zucchini", "broccoli", "sweet corn"
+  ],
+
+  "Grain": [
+    "rice", "wheat", "maize", "barley", "jowar", "bajra", "millet",
+    "ragi", "sorghum"
+  ],
+
+  "Oilseed": [
+    "groundnut", "mustard", "soybean", "sunflower", "sesame",
+    "linseed", "castor"
+  ],
+
+  "Cash Crop": [
+    "cotton", "sugarcane", "tobacco", "jute", "coffee", "tea"
+  ],
+
+  "Pulse": [
+    "gram", "chana", "lentil", "masoor", "urad", "moong", "arhar",
+    "tur", "pea dal"
+  ],
+
+  "Fruit": [
+    "apple", "banana", "mango", "orange", "grape", "papaya",
+    "guava", "pineapple", "watermelon", "muskmelon", "pomegranate"
+  ]
+}
